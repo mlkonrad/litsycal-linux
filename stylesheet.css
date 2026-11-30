@@ -59,9 +59,13 @@
 }
 
 /* Grid */
-/* spacing must match the SPACING constant in OutlinePainter.paint() (outlinePainter.js) */
+/* No spacing: the gap between rows comes from the day buttons' margin, so
+   each row's allocation is exactly its slot (see _slotBoundaries()). The
+   1px padding gives the outer slot edges room for the 2px outline, so it
+   clears the edge cells by 1px like it clears inner ones. */
 .litsycal-grid {
-    spacing: 4px;
+    spacing: 0;
+    padding: 1px;
 }
 
 .litsycal-grid-row {
@@ -69,9 +73,13 @@
 }
 
 /* Day buttons */
-/* Dark theme: white numbers. Light theme: near-black (see @media below). */
+/* Dark theme: white numbers. Light theme: near-black (see @media below).
+   The 2px margin leaves a 4px gutter between cells for the month outline
+   (outlinePainter.js); min-width is the day-name cell's width minus the
+   margin, so the columns still line up with the day names. */
 .litsycal-day-btn {
-    min-width: 32px;
+    margin: 2px;
+    min-width: 28px;
     min-height: 26px;
     text-align: center;
     font-size: 0.95em;
@@ -420,25 +428,25 @@
 /* Calendar size variants */
 /* Small */
 .litsycal-size-sm                { min-width: 220px; max-width: 220px; }
-.litsycal-size-sm .litsycal-day-btn  { min-width: 26px; min-height: 21px; font-size: 0.84em; }
+.litsycal-size-sm .litsycal-day-btn  { min-width: 22px; min-height: 21px; font-size: 0.84em; }
 .litsycal-size-sm .litsycal-day-name { min-width: 28px; font-size: 0.70em; }
 .litsycal-size-sm .litsycal-day-name-cell { min-width: 26px; }
 
 /* Small-plus (between Small and Medium) */
 .litsycal-size-sm-plus                { min-width: 238px; max-width: 238px; }
-.litsycal-size-sm-plus .litsycal-day-btn  { min-width: 29px; min-height: 24px; font-size: 0.89em; }
+.litsycal-size-sm-plus .litsycal-day-btn  { min-width: 25px; min-height: 24px; font-size: 0.89em; }
 .litsycal-size-sm-plus .litsycal-day-name { min-width: 30px; font-size: 0.74em; }
 .litsycal-size-sm-plus .litsycal-day-name-cell { min-width: 29px; }
 
 /* Medium-plus (between Medium and Large) */
 .litsycal-size-md-plus                { min-width: 285px; max-width: 285px; }
-.litsycal-size-md-plus .litsycal-day-btn  { min-width: 36px; min-height: 30px; font-size: 1.01em; }
+.litsycal-size-md-plus .litsycal-day-btn  { min-width: 32px; min-height: 30px; font-size: 1.01em; }
 .litsycal-size-md-plus .litsycal-day-name { min-width: 37px; font-size: 0.82em; }
 .litsycal-size-md-plus .litsycal-day-name-cell { min-width: 36px; }
 
 /* Large */
 .litsycal-size-lg                { min-width: 315px; max-width: 315px; }
-.litsycal-size-lg .litsycal-day-btn  { min-width: 40px; min-height: 34px; font-size: 1.08em; }
+.litsycal-size-lg .litsycal-day-btn  { min-width: 36px; min-height: 34px; font-size: 1.08em; }
 .litsycal-size-lg .litsycal-day-name { min-width: 42px; font-size: 0.86em; }
 .litsycal-size-lg .litsycal-day-name-cell { min-width: 40px; }
 
@@ -546,7 +554,7 @@
 .litsycal-week-gutter { min-width: 22px; }
 /* Wraps just the row cells (not the top spacer) - spacing must match .litsycal-grid's,
    or misalignment accumulates by one row's worth of drift for every row down the column. */
-.litsycal-week-rows { spacing: 4px; }
+.litsycal-week-rows { spacing: 0; padding: 1px 0; } /* padding as .litsycal-grid's, so rows line up */
 .litsycal-week-num    { text-align: center; font-size: 0.78em; font-weight: bold; opacity: 0.45; }
 .litsycal-size-sm .litsycal-week-gutter { min-width: 18px; }
 .litsycal-size-sm .litsycal-week-num    { font-size: 0.67em; }

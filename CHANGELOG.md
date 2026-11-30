@@ -10,6 +10,13 @@ longer carries a `version` key — see that file's history for why).
 
 ## [Unreleased]
 
+### Fixed
+
+- The month outline now runs in a gap between the day cells instead of
+  along their edges, so it is no longer clipped at the grid's border and
+  never touches today's or the selected day's highlight. It follows the
+  cells' actual positions at every calendar and font size.
+
 ## [11] - 2026-11-11
 
 ### Added

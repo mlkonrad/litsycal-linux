@@ -19,7 +19,7 @@ import {SearchPanel}       from './searchPanel.js';
 import {
     capitalize, localeDayAbbrs, localeDayAbbrsShort,
     DAY_COL, SIZE_CLASSES, FONT_SIZE_CLASSES,
-    MAX_EXTRA_WEEK_ROWS, OUTLINE_TOP_INSET,
+    MAX_EXTRA_WEEK_ROWS,
     readAccent, accentAlpha, dateStr, daysInMonth, daysBetween, prevMonthOf,
     displayYear, isoWeekNumber, findMeetingUrl, meetingIsJoinable, formatEventWhen,
     formatRelativeOffset, isLikelyUrl, makeTzRow,
@@ -77,13 +77,13 @@ class LitsycalCalendar extends St.BoxLayout {
             'changed::first-day-of-week', () => {
                 this._firstDayOfWeek = settings.get_int('first-day-of-week');
                 this._highlightCols  = this._readHighlight();
-                this._painter.configure(this._isDark, this._highlightCols, OUTLINE_TOP_INSET[this._calSize]);
+                this._painter.configure(this._isDark, this._highlightCols);
                 this._buildDayNameRow(true);
                 this._buildGrid();
             },
             'changed::highlight-days', () => {
                 this._highlightCols = this._readHighlight();
-                this._painter.configure(this._isDark, this._highlightCols, OUTLINE_TOP_INSET[this._calSize]);
+                this._painter.configure(this._isDark, this._highlightCols);
                 this._buildDayNameRow(true);
                 this._buildGrid();
             },
@@ -94,7 +94,7 @@ class LitsycalCalendar extends St.BoxLayout {
             'changed::calendar-size', () => {
                 this._calSize = settings.get_int('calendar-size');
                 this._applySizeClass();
-                this._painter.configure(this._isDark, this._highlightCols, OUTLINE_TOP_INSET[this._calSize]);
+                this._painter.configure(this._isDark, this._highlightCols);
                 this._buildGrid();
             },
             'changed::font-size', () => {
@@ -188,7 +188,7 @@ class LitsycalCalendar extends St.BoxLayout {
 
         this._isDark  = this._computeIsDark();
         this._painter = new OutlinePainter();
-        this._painter.configure(this._isDark, this._highlightCols, OUTLINE_TOP_INSET[this._calSize]);
+        this._painter.configure(this._isDark, this._highlightCols);
 
         this._buildHeader();
 
@@ -314,7 +314,7 @@ class LitsycalCalendar extends St.BoxLayout {
         this.remove_style_class_name('litsycal-theme-light');
         this.remove_style_class_name('litsycal-theme-dark');
         this.add_style_class_name(this._isDark ? 'litsycal-theme-dark' : 'litsycal-theme-light');
-        this._painter.configure(this._isDark, this._highlightCols, OUTLINE_TOP_INSET[this._calSize]);
+        this._painter.configure(this._isDark, this._highlightCols);
         this._updateHeaderColors();
         this._buildDayNameRow(true);
         this._buildGrid();
@@ -405,19 +405,45 @@ class LitsycalCalendar extends St.BoxLayout {
             x_expand: true, y_expand: true,
         });
 
+        this._slotBounds = null;
         this._outline = new St.DrawingArea({x_expand: true, y_expand: true, reactive: false});
         this._outline.connectObject('repaint', area => {
             const [w, h] = area.get_surface_size();
-            if (w > 0 && h > 0 && this._numRows > 0) {
-                this._painter.paint(area.get_context(), w, h,
-                    this._numRows, this._firstCol, this._lastCol, this._lastRow);
-            }
+            const bounds = this._slotBounds;
+            if (w > 0 && h > 0 && bounds)
+                this._painter.paint(area.get_context(), w, h, bounds.xs, bounds.ys, this._firstCol, this._lastCol, this._lastRow);
         }, this);
 
         overlay.add_child(this._gridBox);
         overlay.add_child(this._outline);
         this._calRight.add_child(overlay);
         overlay.connectObject('notify::allocation', () => this._outline.queue_repaint(), this);
+    }
+
+    // The outline is drawn on the cells' real slot boundaries rather than
+    // on an even split of the grid, so it stays in the gutters at every
+    // size class and font size. A cell's slot is its allocation plus its
+    // margin, so the boundary between two neighbours is the middle of the
+    // gap between them. Rows are stacked with no spacing, so a row's own
+    // allocation is already its slot. Cell boxes are relative to their row,
+    // rows to the grid, and the grid fills the outline's overlay.
+    // Called once the last row is allocated, never from the repaint handler:
+    // get_allocation_box() on an actor awaiting layout forces a relayout,
+    // and St can emit repaint synchronously on a style change, before
+    // layout - a relayout there resizes the canvas under the handler and
+    // aborts gnome-shell in get_context().
+    _slotBoundaries() {
+        const rows  = this._gridBox.get_children();
+        const first = rows[0].get_allocation_box();
+        const boxes = rows[0].get_children().map(cell => cell.get_allocation_box());
+        const xs = [first.x1];
+        for (let c = 1; c < 7; c++)
+            xs.push(first.x1 + (boxes[c - 1].x2 + boxes[c].x1) / 2);
+        xs.push(first.x2);
+
+        const ys = rows.map(row => row.get_allocation_box().y1);
+        ys.push(rows[rows.length - 1].get_allocation_box().y2);
+        return {xs, ys};
     }
 
     // Resize handle
@@ -563,6 +589,15 @@ class LitsycalCalendar extends St.BoxLayout {
             this._gridBox.add_child(extraRow);
         }
 
+        // The last row is allocated after every other row and cell, so its
+        // allocation is the point where the whole grid can be measured.
+        this._slotBounds = null;
+        const gridRows = this._gridBox.get_children();
+        gridRows[gridRows.length - 1].connectObject('notify::allocation', () => {
+            this._slotBounds = this._slotBoundaries();
+            this._outline.queue_repaint();
+        }, this);
+
         this._buildWeekGutter();
         this._outline.queue_repaint();
         this._updateAgendaMaxHeight();
@@ -588,11 +623,9 @@ class LitsycalCalendar extends St.BoxLayout {
             source: this._dayNameRow, coordinate: Clutter.BindCoordinate.HEIGHT,
         }));
 
-        // Row cells go in their own nested box so the 4px inter-row spacing
-        // (which must match .litsycal-grid's) only applies between rows -
-        // not between the spacer above and the first row, which sits flush
-        // against the day-name row/grid boundary with no gap, same as
-        // _calRight's dayNameRow-to-grid-overlay join.
+        // Row cells go in their own nested box whose spacing must match
+        // .litsycal-grid's (both 0 now: the gap between rows is inside each
+        // row, from the day buttons' margin, and the bound heights carry it).
         const rows = new St.BoxLayout({orientation: Clutter.Orientation.VERTICAL, x_expand: true, style_class: 'litsycal-week-rows'});
         this._weekGutter.add_child(rows);
 

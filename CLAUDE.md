@@ -195,6 +195,22 @@ reliably via plain disable/enable; JS module changes need the full log
 out/in from the caveat above to be sure they took effect — don't trust a
 disable/enable alone when chasing a change that doesn't seem to have landed.
 
+## Never measure actors inside a `St.DrawingArea` repaint handler
+
+Hit for real reworking the month outline (2026-11-30): calling
+`get_allocation_box()` from the outline's `repaint` handler aborted
+gnome-shell (SIGABRT, `st_drawing_area_get_context: assertion
+'priv->in_repaint' failed`, then a gjs `CWrapperPointerOps` assertion) on a
+calendar-size change. St emits `repaint` synchronously on a style change,
+before layout; `get_allocation_box()` on an actor that still needs
+allocation forces a relayout, which resizes the canvas under the running
+handler. Measure in a `notify::allocation` handler instead, cache the
+result, and only draw in `repaint` (see `_slotBounds` in
+calendarWidget.js). The outline is drawn on the cells' measured slot
+boundaries: `.litsycal-day-btn`'s 2px margin and `.litsycal-grid`'s 1px
+padding give every cell a gutter the 2px line runs down, so keep those and
+`outlinePainter.js` in step.
+
 ## extensions.gnome.org review guidelines (publishing target)
 
 Full guide: https://gjs.guide/extensions/review-guidelines/review-guidelines.html

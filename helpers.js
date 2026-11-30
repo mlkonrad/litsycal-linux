@@ -59,12 +59,6 @@ export const SIZE_MIN_WIDTHS = [220, 238, 255, 285, 315]; // must match the widt
 export const FONT_SIZE_CLASSES = ['litsycal-font-sm', null, 'litsycal-font-lg'];
 // Must match schemas/...gschema.xml's extra-week-rows <range max="...">.
 export const MAX_EXTRA_WEEK_ROWS = 5;
-// Outline top inset per calendar-size - see OutlinePainter.paint(). The line
-// should sit close under the weekday-name row and clear of the day numbers
-// (Itsycal draws it flush with the cell's top edge, inset 0) - Small's own
-// cell is so short that even a couple of extra px reads as "line hugging
-// the numbers, far from the weekday row" instead.
-export const OUTLINE_TOP_INSET = [0, 2, 4, 4, 4];
 
 // Accent colour
 
