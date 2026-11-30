@@ -10,6 +10,8 @@ longer carries a `version` key — see that file's history for why).
 
 ## [Unreleased]
 
+## [12] - 2026-11-30
+
 ### Fixed
 
 - The month outline now runs in a gap between the day cells instead of
@@ -625,7 +627,8 @@ longer carries a `version` key — see that file's history for why).
 - Internationalization via gettext, including a Brazilian Portuguese
   translation.
 
-[Unreleased]: https://github.com/mlkonrad/litsycal/compare/3d910ea...HEAD
+[Unreleased]: https://github.com/mlkonrad/litsycal/compare/da2334e...HEAD
+[12]: https://github.com/mlkonrad/litsycal/compare/3d910ea...da2334e
 [11]: https://github.com/mlkonrad/litsycal/compare/2907b47...3d910ea
 [10]: https://github.com/mlkonrad/litsycal/compare/5c4d03d...2907b47
 [9]: https://github.com/mlkonrad/litsycal/compare/2693fdd...5c4d03d
